@@ -31,7 +31,7 @@ public final class ContainerVisibilityTest {
         }
         for (Class<?> screen : new Class<?>[] {null, ChatScreen.class, MerchantScreen.class, FurnaceScreen.class, ModdedChest.class})
             verify(screen, true, true, false);
-        System.out.println("PASS: 29 container and inventory policy checks using real 26.3 screen classes");
+        System.out.println("PASS: 29 container and inventory policy checks using real 26.2 screen classes");
     }
 
     private static void verify(Class<?> screen, boolean inventory, boolean containers, boolean expected) {

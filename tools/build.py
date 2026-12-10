@@ -109,7 +109,7 @@ def build(options):
             for source in tests:
                 subprocess.run([java, "-Djava.awt.headless=true", "-cp", classpath+os.pathsep+str(test_classes),
                                 "local.obsprivacy."+source.stem], check=True, cwd=ROOT)
-            subprocess.run([sys.executable, str(ROOT/"tests/verify_targets.py"), str(cache/"client-26.3.jar"), javap],
+            subprocess.run([sys.executable, str(ROOT/"tests/verify_targets.py"), str(cache/"client-26.2.jar"), javap],
                            check=True, cwd=ROOT)
         temporary.replace(output)
     finally:
@@ -120,7 +120,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=ROOT/".deps")
     parser.add_argument("--work", type=Path, default=ROOT/"build/java")
-    parser.add_argument("--output", type=Path, default=ROOT/f"mod/obsprivacy-{VERSION}+mc26.3.jar")
+    parser.add_argument("--output", type=Path, default=ROOT/f"mod/obsprivacy-{VERSION}+mc26.2.jar")
     native = parser.add_mutually_exclusive_group()
     native.add_argument("--native-jar", type=Path)
     native.add_argument("--native-dll", type=Path)

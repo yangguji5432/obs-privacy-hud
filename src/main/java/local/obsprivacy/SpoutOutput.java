@@ -1,8 +1,8 @@
 package local.obsprivacy;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.renderpearl.api.GpuFormat;
-import com.mojang.renderpearl.backend.opengl.GlTexture;
+import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.opengl.GlTexture;
 
 /** Render-thread-only bridge; no Java encoder, pixel array or downloadable source is used. */
 public final class SpoutOutput implements AutoCloseable {
@@ -33,7 +33,7 @@ public final class SpoutOutput implements AutoCloseable {
         try {
             var source=filtered.getColorTexture();
             if (!(source instanceof GlTexture texture) || source.getFormat()!=GpuFormat.RGBA8_UNORM || texture.isClosed())
-                throw new IllegalStateException("Spout2 requires a live RenderPearl OpenGL RGBA8 texture (not Vulkan)");
+                throw new IllegalStateException("Spout2 requires a live Blaze3D OpenGL RGBA8 texture (not Vulkan)");
             SpoutNative.load();
             int w=filtered.width, h=filtered.height;
             if(width!=w||height!=h) close(); // Resize is a separate share handle.

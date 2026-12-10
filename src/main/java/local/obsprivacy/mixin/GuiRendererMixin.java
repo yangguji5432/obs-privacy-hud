@@ -6,18 +6,19 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
-import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.systems.RenderPass;
 import java.util.*;
 import java.util.function.Supplier;
 import local.obsprivacy.Privacy;
 import local.obsprivacy.HudOrigin;
+import local.obsprivacy.WorldFrame;
 import net.minecraft.client.gui.render.GuiItemAtlas;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import local.obsprivacy.CaptureMode;
 import local.obsprivacy.ContainerVisibility;
 import local.obsprivacy.CaptureBudget;
-import com.mojang.renderpearl.api.textures.FilterMode;
+import com.mojang.blaze3d.textures.FilterMode;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
 import local.obsprivacy.SpoutOutput;
@@ -63,7 +64,8 @@ abstract class GuiRendererMixin {
         boolean allowedScreen = screen != null && screen == extracted && ContainerVisibility.isAllowed(
             screen.getClass(),options.showInventory,options.showContainers);
         boolean hasScreen = screen != null || extracted != null, hasOverlay = mc.gui.overlay() != null || HudOrigin.hasOverlay();
-        CaptureMode mode = CaptureMode.choose(mc.level != null && mc.gameRenderer.gameRenderState().shouldRenderLevel,
+        boolean worldDrawn = WorldFrame.claim(this);
+        CaptureMode mode = CaptureMode.choose(mc.level != null && worldDrawn,
             hasScreen, hasOverlay, allowedScreen, options.allHud);
         obsprivacy$privateMenu = mode == CaptureMode.WORLD && hasScreen && !hasOverlay && !options.allHud;
         obsprivacy$inventory = mode == CaptureMode.INVENTORY;
@@ -160,7 +162,7 @@ abstract class GuiRendererMixin {
         return result;
     }
 
-    @WrapOperation(method="draw", at=@At(value="INVOKE", target="Lnet/minecraft/client/gui/render/GuiRenderer;executeDrawRange(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;II)V"), require=2)
+    @WrapOperation(method="draw", at=@At(value="INVOKE", target="Lnet/minecraft/client/gui/render/GuiRenderer;executeDrawRange(Ljava/util/function/Supplier;Lcom/mojang/blaze3d/pipeline/RenderTarget;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;II)V"), require=2)
     private void obsprivacy$mirror(GuiRenderer self, Supplier<String> label, RenderTarget main, GpuBufferSlice uniforms, int start, int end, Operation<Void> original) {
         if (obsprivacy$scheduled && !obsprivacy$captured) {
             boolean blurred = firstDrawIndexAfterBlur < draws.size();
@@ -198,10 +200,12 @@ abstract class GuiRendererMixin {
         if (main.width <= 0 || main.height <= 0 || (long)main.width*main.height>8_400_000L)
             throw new IllegalStateException("Unsupported framebuffer size");
         if (obsprivacy$clean == null)
-            obsprivacy$clean = new TextureTarget("OBS clean frame", main.width, main.height, main.getColorTexture().getFormat(), main.getDepthTexture().getFormat());
+            obsprivacy$clean = new TextureTarget("OBS clean frame", main.width, main.height, true, main.getColorTexture().getFormat());
         else if (obsprivacy$clean.width != main.width || obsprivacy$clean.height != main.height)
             obsprivacy$clean.resize(main.width,main.height);
-        obsprivacy$clean.copyColorFrom(main);
+        // 26.2 exposes the same GPU texture copy directly through the encoder.
+        RenderSystem.getDevice().createCommandEncoder().copyTextureToTexture(
+            main.getColorTexture(),obsprivacy$clean.getColorTexture(),0,0,0,0,0,main.width,main.height);
         // GameRenderer just cleared main depth before entering GUI; there is no
         // world depth to retain. Use the same clear instead of copying the surface.
         RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(obsprivacy$clean.getDepthTexture(),0);
@@ -213,15 +217,15 @@ abstract class GuiRendererMixin {
         RenderTarget output = source;
         if (size.width() != source.width || size.height() != source.height) {
             if (obsprivacy$small == null)
-                obsprivacy$small = new TextureTarget("OBS scaled frame", size.width(), size.height(), source.getColorTexture().getFormat(), null);
+                obsprivacy$small = new TextureTarget("OBS scaled frame", size.width(), size.height(), false, source.getColorTexture().getFormat());
             else if (obsprivacy$small.width != size.width() || obsprivacy$small.height != size.height())
                 obsprivacy$small.resize(size.width(),size.height());
             // Vanilla Tracy capture uses the same fullscreen blit and sampler.
             try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
                     () -> "OBS downscale", obsprivacy$small.getColorTextureView(), Optional.empty())) {
                 RenderSystem.bindDefaultUniforms(pass);
-                pass.setPipeline(RenderSystem.getCompiledPipeline(RenderPipelines.TRACY_BLIT));
-                pass.setUniform("InSampler",source.getColorTextureView(),
+                pass.setPipeline(RenderPipelines.TRACY_BLIT);
+                pass.bindTexture("InSampler",source.getColorTextureView(),
                     RenderSystem.getSamplerCache().getClampToEdge(FilterMode.LINEAR));
                 pass.draw(3,1,0,0);
             }

@@ -13,13 +13,13 @@ import org.spongepowered.asm.mixin.Pseudo;
 @Pseudo
 @Mixin(targets="net.fabricmc.fabric.impl.client.screen.ScreenEventFactory",remap=false)
 abstract class FabricScreenCallbackMixin {
-    @WrapMethod(method="lambda$createBeforeExtractEvent$1", require=0)
+    @WrapMethod(method="lambda$createBeforeRenderEvent$1", require=0)
     private static void obsprivacy$beforeExtract(ScreenEvents.BeforeExtract[] callbacks, Screen s,
             GuiGraphicsExtractor g, int x, int y, float delta, Operation<Void> original) {
         HudOrigin.untrusted(() -> original.call(callbacks,s,g,x,y,delta));
     }
 
-    @WrapMethod(method="lambda$createAfterExtractEvent$1", require=0)
+    @WrapMethod(method="lambda$createAfterRenderEvent$1", require=0)
     private static void obsprivacy$afterExtract(ScreenEvents.AfterExtract[] callbacks, Screen s,
             GuiGraphicsExtractor g, int x, int y, float delta, Operation<Void> original) {
         HudOrigin.untrusted(() -> original.call(callbacks,s,g,x,y,delta));
@@ -27,12 +27,6 @@ abstract class FabricScreenCallbackMixin {
 
     @WrapMethod(method="lambda$createAfterBackgroundEvent$1", require=0)
     private static void obsprivacy$afterBackground(ScreenEvents.AfterBackground[] callbacks, Screen s,
-            GuiGraphicsExtractor g, int x, int y, float delta, Operation<Void> original) {
-        HudOrigin.untrusted(() -> original.call(callbacks,s,g,x,y,delta));
-    }
-
-    @WrapMethod(method="lambda$createAfterForegroundEvent$1", require=0)
-    private static void obsprivacy$afterForeground(ScreenEvents.AfterForeground[] callbacks, Screen s,
             GuiGraphicsExtractor g, int x, int y, float delta, Operation<Void> original) {
         HudOrigin.untrusted(() -> original.call(callbacks,s,g,x,y,delta));
     }

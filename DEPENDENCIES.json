@@ -1,8 +1,8 @@
 [
   {
-    "file": "client-26.3.jar",
-    "url": "https://piston-data.mojang.com/v1/objects/e877b6a07acd633fb3bb475002175cec036e7b87/client.jar",
-    "sha1": "e877b6a07acd633fb3bb475002175cec036e7b87"
+    "file": "client-26.2.jar",
+    "url": "https://piston-data.mojang.com/v1/objects/2dc72797acbc1b63fc16a11c4ac393605f453754/client.jar",
+    "sha1": "2dc72797acbc1b63fc16a11c4ac393605f453754"
   },
   {
     "file": "loader.jar",
@@ -16,8 +16,8 @@
   },
   {
     "file": "joml.jar",
-    "url": "https://libraries.minecraft.net/org/joml/joml/1.10.9/joml-1.10.9.jar",
-    "sha1": "438e036486bad66b189bff385dd07dea4f74a146"
+    "url": "https://libraries.minecraft.net/org/joml/joml/1.10.8/joml-1.10.8.jar",
+    "sha1": "fc0a71dad90a2cf41d82a76156a0e700af8e4f8d"
   },
   {
     "file": "gson.jar",
@@ -26,22 +26,22 @@
   },
   {
     "file": "brigadier.jar",
-    "url": "https://libraries.minecraft.net/com/mojang/brigadier/1.3.11/brigadier-1.3.11.jar",
-    "sha1": "3373d1e7bf00c8b99bed1ea4efb8c47344e4a887"
+    "url": "https://libraries.minecraft.net/com/mojang/brigadier/1.3.10/brigadier-1.3.10.jar",
+    "sha1": "d15b53a14cf20fdcaa98f731af5dda654452c010"
   },
   {
-    "file": "modmenu-21.0.3.jar",
-    "url": "https://cdn.modrinth.com/data/mOgUt4GM/versions/l3vdx2pJ/modmenu-21.0.3.jar",
-    "sha1": "fbab367242194b331a0b143e668a4bd6a0e30278"
+    "file": "modmenu-20.0.5.jar",
+    "url": "https://cdn.modrinth.com/data/mOgUt4GM/versions/tYTaNv6M/modmenu-20.0.5.jar",
+    "sha1": "969992457c8ab4aeca8fa8a3bff5391c39cc277a"
   },
   {
     "file": "fabric-rendering-v1.jar",
-    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-rendering-v1/27.3.4+12f409e25d/fabric-rendering-v1-27.3.4+12f409e25d.jar",
-    "sha1": "d9e06b80e98243a5b5340540f2a38eb0dcda4efd"
+    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-rendering-v1/25.3.1+6988455e9e/fabric-rendering-v1-25.3.1+6988455e9e.jar",
+    "sha1": "6c3c892beb8c977e2bdac73f4bdfba13ecccabfe"
   },
   {
     "file": "fabric-screen-api-v1.jar",
-    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-screen-api-v1/5.2.7+12f409e25d/fabric-screen-api-v1-5.2.7+12f409e25d.jar",
-    "sha1": "49bc41c5afdab72e0686089f300610fa3ec82479"
+    "url": "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-screen-api-v1/5.1.0+48e3c0b09e/fabric-screen-api-v1-5.1.0+48e3c0b09e.jar",
+    "sha1": "c4445ca418db57025f259022f7c1bf5da153c263"
   }
 ]

@@ -52,7 +52,7 @@ public final class KnotSpoutSmoke {
         }
 
         var knot = new Knot(EnvType.CLIENT);
-        var loader = knot.init(new String[] {"--gameDir",System.getProperty("user.dir"),"--version","26.3"});
+        var loader = knot.init(new String[] {"--gameDir",System.getProperty("user.dir"),"--version","26.2"});
         var fabric = FabricLoader.getInstance();
         check(fabric.getModContainer("obsprivacy").orElseThrow().getMetadata().getVersion().getFriendlyString().equals(EXPECTED_MOD),
             "Smoke must run the actual final v1.0.0 JAR");
@@ -117,6 +117,7 @@ public final class KnotSpoutSmoke {
             {"net.minecraft.client.gui.Gui","obsprivacy$begin"},
             {"net.minecraft.client.renderer.state.gui.GuiRenderState","obsprivacy$item"},
             {"net.minecraft.client.gui.render.GuiRenderer","obsprivacy$capture"},
+            {"net.minecraft.client.renderer.GameRenderer","obsprivacy$worldGui"},
             {"net.minecraft.client.gui.screens.PauseScreen","obsprivacy$options"}
         }) {
             var type=Class.forName(pair[0],false,loader);
@@ -124,7 +125,7 @@ public final class KnotSpoutSmoke {
                 "Fabric must apply mixin: "+pair[0]+" / "+pair[1]);
         }
         if (a.length>1) verifyFabricCallbacks(loader);
-        System.out.println("PASS: "+caseName+" configuration, no legacy loopback listener or workers, and six real 26.3 Fabric transformations without rendering.");
+        System.out.println("PASS: "+caseName+" configuration, no legacy loopback listener or workers, and seven real 26.2 Fabric transformations without rendering.");
     }
 
     private static void verifyFabricCallbacks(ClassLoader cl) throws Exception {
@@ -169,21 +170,22 @@ public final class KnotSpoutSmoke {
         check(get.invoke(null,ownVanilla).toString().equals("GAMEPLAY"),"Original Fabric delegate keeps surrounding vanilla permission");
         check(get.invoke(null,foreignHud).toString().equals("UNKNOWN"),"Actual nested mod registry callback loses permission");
 
-        for (String event : List.of("BeforeExtract","AfterExtract","AfterBackground","AfterForeground")) {
+        for (String event : List.of("BeforeExtract","AfterExtract","AfterBackground")) {
             var type=cl.loadClass("net.fabricmc.fabric.api.client.screen.v1.ScreenEvents$"+event);
             Object callback=java.lang.reflect.Proxy.newProxyInstance(cl,new Class<?>[]{type},(p,m,args)->{
                 calls[2]++; record.invoke(null,foreignScreen); return null;
             });
             Object array=java.lang.reflect.Array.newInstance(type,1);
             java.lang.reflect.Array.set(array,0,callback);
-            var invoke=factory.getDeclaredMethod("lambda$create"+event+"Event$1",array.getClass(),screen,graphics,int.class,int.class,float.class);
+            var methodStem=event.replace("Extract","Render");
+            var invoke=factory.getDeclaredMethod("lambda$create"+methodStem+"Event$1",array.getClass(),screen,graphics,int.class,int.class,float.class);
             invoke.setAccessible(true);
             inside.invoke(null,vanillaScreen,noChecked(() -> invoke.invoke(null,array,null,null,0,0,0f)));
         }
         check(get.invoke(null,foreignScreen).toString().equals("UNKNOWN"),"Actual Fabric screen API callbacks lose the permission");
-        check(java.util.Arrays.equals(calls,new int[]{1,1,4}),"All mod callbacks still execute normally for local output");
+        check(java.util.Arrays.equals(calls,new int[]{1,1,3}),"All mod callbacks still execute normally for local output");
         origin.getMethod("end").invoke(null);
-        System.out.println("PASS: Real Fabric API vanilla/registered HUD dispatch, 4 screen callbacks, provenance isolation and unchanged local callback execution.");
+        System.out.println("PASS: Real Fabric API vanilla/registered HUD dispatch, 3 screen callbacks, provenance isolation and unchanged local callback execution.");
     }
 
     @FunctionalInterface

@@ -19,4 +19,4 @@ bash build.sh --test
 
 v1.0.0 的工具链使用 Linux OpenJDK 25.0.5.1（Zulu25.38+201-CA）。JAR 打包固定顺序和时间戳；逐字节比较时需用匹配的 JDK、Python/zlib 和桥接。仅下载 JAR 使用模组不需要安装这些构建工具。
 
-`--test` 会运行政策回归和精确 Minecraft 26.3 客户端字节码检查。`tests/verify_package.py` 使用 JDK `jdeps` 和 GNU `objdump` 检查成品依赖、PE 架构及打包内容。`tests/run-knot-smoke.sh` 需要准备真实 Fabric/Minecraft JVM 依赖集合，可附加官方 Fabric API 0.169.0+26.3 JAR 用无界面方式检查实际 Mixin 和回调绑定。无界面检查不等同于真实 GPU、驱动或直播验证。
+`--test` 会运行政策回归和精确 Minecraft 26.2 客户端字节码检查。`tests/verify_package.py` 使用 JDK `jdeps` 和 GNU `objdump` 检查成品依赖、PE 架构及打包内容。`tests/run-knot-smoke.sh` 需要准备真实 Fabric/Minecraft JVM 依赖集合，可附加官方 Fabric API 0.155.2+26.2 JAR 用无界面方式检查实际 Mixin 和回调绑定。无界面检查不等同于真实 GPU、驱动或直播验证。

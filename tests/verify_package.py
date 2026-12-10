@@ -39,6 +39,7 @@ with ZipFile(jar) as archive:
         assert not any(marker in data for marker in forbidden_refs), name
     metadata = json.loads(archive.read("fabric.mod.json"))
     assert metadata["id"] == "obsprivacy" and metadata["version"] == EXPECTED_VERSION
+    assert metadata["depends"]["minecraft"] == "=26.2"
     assert "Spout2" in metadata["description"] and "browser" not in metadata["description"].lower()
     dll = archive.read(BRIDGE_PATH)
     assert sha256(dll).hexdigest() == BRIDGE_HASH

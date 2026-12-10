@@ -1,11 +1,13 @@
 # OBS Privacy HUD
 
-适用于 **Minecraft Java 26.3 / Fabric** 的直播画面过滤模组。它把筛选后的游戏画面直接通过 Spout2 送给 OBS。你在游戏里照常看到 HUD；观众看到什么，由模组设置决定。没有浏览器源、帧编码服务或网络监听。
+这是 **`mc26.2` 分支**，只支持 **Minecraft Java 26.2 正式版 / Fabric**。
+
+这是一个直播画面过滤模组。它把筛选后的游戏画面直接通过 Spout2 送给 OBS。你在游戏里照常看到 HUD；观众看到什么，由模组设置决定。没有浏览器源、帧编码服务或网络监听。
 
 ## 安装和使用
 
-1. 需要 **Windows x64、Minecraft 26.3、Fabric Loader 0.20.1 或更新版本、Java 25 或更新版本**。Minecraft 使用 OpenGL，且 Minecraft 与 OBS 使用同一块显卡。Mod Menu 可选；Fabric API 不是本模组的硬性依赖。
-2. 关闭游戏。从 [v1.0.0](../../releases/tag/v1.0.0) 下载 `obsprivacy-1.0.0+mc26.3.jar`，放进当前实例的 `mods` 文件夹。若已经装了旧版 OBS Privacy HUD，先移走旧 JAR，不要同时加载。原设置会保留。
+1. 需要 **Windows x64、Minecraft 26.2、Fabric Loader 0.20.1 或更新版本、Java 25 或更新版本**。Minecraft 使用 OpenGL，且 Minecraft 与 OBS 使用同一块显卡。Mod Menu 可选；Fabric API 不是本模组的硬性依赖。
+2. 关闭游戏。在 [v1.0.0 的 Assets](https://github.com/yangguji5432/obs-privacy-hud/releases/tag/v1.0.0) 中选 `obsprivacy-1.0.0+mc26.2.jar`，放进当前实例的 `mods` 文件夹。若已经装了旧版 OBS Privacy HUD，先移走旧 JAR，不要同时加载。原设置会保留。26.3 玩家请选同一个发布页的 `+mc26.3.jar`，两份不能混用。
 3. 安装与 OBS 版本兼容的 [Off World Live Spout2 接收插件](https://github.com/Off-World-Live/obs-spout2-plugin/releases)。**OBS 31.x** 可看[对应的旧版本发布页](https://github.com/Off-World-Live/obs-spout2-plugin/releases/tag/1.10.0)；该页的安装包文件名标为 `v1.9.0`。不要按文件名猜兼容版本。
 4. 进入 Minecraft 世界。在 OBS 的独立测试场景添加 **Spout2 Capture**，手动选择准确的发送器 **`OBS Privacy HUD - Minecraft`**。不要选“第一个可用发送器”。建议只在它下面放黑色色源，不要叠游戏捕获、窗口捕获或显示器捕获。音频另外采集。
 5. 游戏里打开 **Esc → OBS 设置**，或使用 **Mod Menu → OBS Privacy HUD → 配置**。先录十几秒，分别检查普通游戏、背包、箱子和退出世界时 OBS 实际拍到了什么，再开始直播。
@@ -31,20 +33,22 @@ Windows PowerShell，复用已发布 JAR 内的桥接：
 
 ```powershell
 $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25'
-.\build.ps1 -NativeJar 'C:\Downloads\obsprivacy-1.0.0+mc26.3.jar' -Test
+.\build.ps1 -NativeJar 'C:\Downloads\obsprivacy-1.0.0+mc26.2.jar' -Test
 ```
 
 Linux / WSL，已下载发布 JAR 时：
 
 ```bash
 export JAVA_HOME=/path/to/jdk-25
-bash build.sh --native-jar /path/to/obsprivacy-1.0.0+mc26.3.jar --test
+bash build.sh --native-jar /path/to/obsprivacy-1.0.0+mc26.2.jar --test
 ```
 
-文件输出到 `mod/obsprivacy-1.0.0+mc26.3.jar`。构建和测试不会安装模组、启动游戏或改动 OBS。GitHub 标签使用 `v1.0.0`，Fabric 元数据版本是 `1.0.0`。
+文件输出到 `mod/obsprivacy-1.0.0+mc26.2.jar`。构建和测试不会安装模组、启动游戏或改动 OBS。Fabric 元数据版本是 `1.0.0`。
+
+**26.2 源码在 [`mc26.2` 分支](https://github.com/yangguji5432/obs-privacy-hud/tree/mc26.2)**。发布页自动生成的 “Source code” ZIP/TAR 来自 `v1.0.0` 标签所指的 26.3 写法，不能用来构建 26.2；请下载本分支。
 
 ## 致谢与第三方许可
 
-概念参考 [zziger/obs-overlay](https://github.com/zziger/obs-overlay)，本项目采用独立的 Minecraft 26.3 渲染及 Spout2 输出实现，不包含原项目的 MinHook。详见 [第三方声明](THIRD_PARTY_NOTICES.md)；各组件许可仅适用于对应组件。本版本未为项目自身声明通用开源许可证。
+概念参考 [zziger/obs-overlay](https://github.com/zziger/obs-overlay)，本项目采用独立的 Minecraft 26.2 渲染及 Spout2 输出实现，不包含原项目的 MinHook。详见 [第三方声明](THIRD_PARTY_NOTICES.md)；各组件许可仅适用于对应组件。本版本未为项目自身声明通用开源许可证。
 
 本项目与 Mojang、Hypixel、OBS 或 Spout2 官方无从属关系。
