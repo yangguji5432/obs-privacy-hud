@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "obsprivacy",
+  "version": "1.0.0",
+  "name": "OBS Privacy HUD",
+  "description": "Spout2 output for Minecraft with independently configurable vanilla and mod HUD visibility.",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "local.obsprivacy.Privacy"
+    ],
+    "modmenu": [
+      "local.obsprivacy.ModMenuBridge"
+    ]
+  },
+  "mixins": [
+    "obsprivacy.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "=26.3",
+    "java": ">=25"
+  },
+  "icon": "assets/obsprivacy/icon.png"
+}

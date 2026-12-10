@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "local.obsprivacy.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["HudMixin", "GuiStateMixin", "GuiOriginMixin", "GuiRendererMixin", "PauseScreenMixin", "FabricHudCallbackMixin", "FabricScreenCallbackMixin"],
+  "injectors": {"defaultRequire": 1}
+}
