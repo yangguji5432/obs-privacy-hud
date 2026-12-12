@@ -25,6 +25,7 @@ public final class Privacy implements ClientModInitializer {
     public static final class Settings {
         public boolean chat = true, scoreboard = true, tab = true, debugText = true;
         public boolean allHud = false, showInventory = false, showContainers = false;
+        public boolean showMenus = false; // Explicit opt-in for Esc and directly opened Mod Menu config screens.
         public boolean showModHud = true; // Absent in Alpha.12; preserve its normal-play output.
         public boolean economy = true; // Legacy setting: false meant native quality.
         public CaptureBudget.Profile profile; // Alpha.6 presets, for migration.
@@ -84,6 +85,7 @@ public final class Privacy implements ClientModInitializer {
             Settings previous = settings;
             // Retire that share handle before any further copy under a stricter policy.
             if (tightensPrivacy(previous,updated)) revokeOutput();
+            if (!updated.showMenus || updated.allHud) MenuVisibility.forgetConfiguration();
             settings = updated;
             configurationReady = true;
             return true;
@@ -100,6 +102,7 @@ public final class Privacy implements ClientModInitializer {
             (!updated.showInventory && previous.showInventory) ||
             (!updated.showContainers && previous.showContainers) ||
             (!updated.showModHud && previous.showModHud) ||
+            (!updated.showMenus && previous.showMenus) ||
             (updated.chat && !previous.chat) || (updated.scoreboard && !previous.scoreboard) ||
             (updated.tab && !previous.tab) || (updated.debugText && !previous.debugText);
     }

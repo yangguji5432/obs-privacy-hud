@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "id": "obsprivacy",
-  "version": "1.0.0",
+  "version": "1.0.1-ui.2",
   "name": "OBS Privacy HUD",
   "description": "Spout2 output for Minecraft with independently configurable vanilla and mod HUD visibility.",
   "environment": "client",

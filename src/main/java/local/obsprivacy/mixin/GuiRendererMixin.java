@@ -12,6 +12,7 @@ import java.util.*;
 import java.util.function.Supplier;
 import local.obsprivacy.Privacy;
 import local.obsprivacy.HudOrigin;
+import local.obsprivacy.MenuVisibility;
 import net.minecraft.client.gui.render.GuiItemAtlas;
 import net.minecraft.client.renderer.state.gui.GuiItemRenderState;
 import local.obsprivacy.CaptureMode;
@@ -48,12 +49,15 @@ abstract class GuiRendererMixin {
 
     @Unique private boolean obsprivacy$inventory, obsprivacy$mirrored, obsprivacy$showModHud;
     @Unique private ClientLevel obsprivacy$level;
+    @Unique private Screen obsprivacy$menu, obsprivacy$lastMenu;
+    @Unique private long obsprivacy$menuEpoch;
 
     @WrapMethod(method="render")
     private void obsprivacy$render(Operation<Void> original) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != obsprivacy$level) {
             obsprivacy$level = mc.level;
+            MenuVisibility.forgetConfiguration();
             Privacy.revokeOutput();
         }
         var options = Privacy.settings;
@@ -63,8 +67,15 @@ abstract class GuiRendererMixin {
         boolean allowedScreen = screen != null && screen == extracted && ContainerVisibility.isAllowed(
             screen.getClass(),options.showInventory,options.showContainers);
         boolean hasScreen = screen != null || extracted != null, hasOverlay = mc.gui.overlay() != null || HudOrigin.hasOverlay();
-        CaptureMode mode = CaptureMode.choose(mc.level != null && mc.gameRenderer.gameRenderState().shouldRenderLevel,
-            hasScreen, hasOverlay, allowedScreen, options.allHud);
+        boolean allowedMenu = options.showMenus && screen != null
+            && MenuVisibility.allowedAt(options,screen,extracted,HudOrigin.extractedMenuTicket());
+        CaptureMode mode = CaptureMode.chooseWithMenus(mc.level != null && mc.gameRenderer.gameRenderState().shouldRenderLevel,
+            hasScreen, hasOverlay, allowedScreen, allowedMenu, options.allHud);
+        obsprivacy$menu = mode == CaptureMode.MENU ? screen : null;
+        if (obsprivacy$lastMenu != null && obsprivacy$lastMenu != obsprivacy$menu
+                && obsprivacy$menuEpoch == Privacy.outputRevision()) Privacy.revokeOutput();
+        obsprivacy$lastMenu = obsprivacy$menu;
+        obsprivacy$menuEpoch = Privacy.outputRevision();
         obsprivacy$privateMenu = mode == CaptureMode.WORLD && hasScreen && !hasOverlay && !options.allHud;
         obsprivacy$inventory = mode == CaptureMode.INVENTORY;
         obsprivacy$showModHud = options.showModHud;
@@ -139,7 +150,8 @@ abstract class GuiRendererMixin {
         if (!obsprivacy$scheduled) return;
         var origin = HudOrigin.origin(state);
         boolean privateState = Privacy.marked(state)
-            || !HudOrigin.eligible(origin,obsprivacy$showModHud,obsprivacy$inventory);
+            || (obsprivacy$menu != null ? !HudOrigin.eligibleMenu(origin)
+                : !HudOrigin.eligible(origin,obsprivacy$showModHud,obsprivacy$inventory));
         boolean approvedState = !privateState && origin == HudOrigin.Origin.GAMEPLAY;
         // Unknown blur is only known after batching. Keep approved draws separate
         // even on normal gameplay frames so that fallback never drops/exposes a mixed batch.
@@ -166,7 +178,7 @@ abstract class GuiRendererMixin {
             boolean blurred = firstDrawIndexAfterBlur < draws.size();
             // Both private screens and unclassified third-party blur keep only known
             // gameplay draws. Work from the clean world copy; never replay the actual blur.
-            obsprivacy$whitelistOnly = obsprivacy$privateMenu || (blurred && !obsprivacy$inventory);
+            obsprivacy$whitelistOnly = obsprivacy$privateMenu || (blurred && !obsprivacy$inventory && obsprivacy$menu==null);
             try {
                 if (!obsprivacy$mirrored) {
                     if (start != 0) throw new IllegalStateException("Unexpected GUI drawing order");
@@ -207,6 +219,17 @@ abstract class GuiRendererMixin {
         RenderSystem.getDevice().createCommandEncoder().clearDepthTexture(obsprivacy$clean.getDepthTexture(),0);
     }
     @Unique private void obsprivacy$capture() {
+        if (obsprivacy$menu != null) {
+            Minecraft mc = Minecraft.getInstance();
+            if (mc.level != obsprivacy$level || mc.gui.overlay() != null || HudOrigin.hasOverlay()
+                    || mc.gui.screen() != obsprivacy$menu
+                    || !MenuVisibility.allowedAt(Privacy.settings,mc.gui.screen(),HudOrigin.screen(),HudOrigin.extractedMenuTicket())) {
+                if (obsprivacy$menuEpoch == Privacy.outputRevision()) Privacy.revokeOutput();
+                obsprivacy$spout.close();
+                obsprivacy$captured = true;
+                return;
+            }
+        }
         // The only send input is the private copy or a downscale of that same copy.
         RenderTarget source = obsprivacy$clean;
         var size = CaptureBudget.size(Privacy.settings.captureResolution(),source.width,source.height);
@@ -234,6 +257,8 @@ abstract class GuiRendererMixin {
     private void obsprivacy$close(CallbackInfo ci) {
         Privacy.revokeOutput();
         obsprivacy$level = null;
+        obsprivacy$menu = obsprivacy$lastMenu = null;
+        MenuVisibility.forgetConfiguration();
         if (obsprivacy$spout!=null) { obsprivacy$spout.close(); obsprivacy$spout=null; }
         if (obsprivacy$clean!=null) { obsprivacy$clean.destroyBuffers(); obsprivacy$clean=null; }
         if (obsprivacy$small!=null) { obsprivacy$small.destroyBuffers(); obsprivacy$small=null; }

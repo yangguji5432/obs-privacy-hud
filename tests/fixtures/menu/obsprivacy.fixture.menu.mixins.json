@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8.7",
+  "package": "local.obsprivacy.testfixture",
+  "compatibilityLevel": "JAVA_25",
+  "client": ["HeadlessGuiSwitchMixin"],
+  "injectors": {"defaultRequire": 1}
+}

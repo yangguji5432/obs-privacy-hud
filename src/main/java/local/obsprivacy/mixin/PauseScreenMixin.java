@@ -1,6 +1,7 @@
 package local.obsprivacy.mixin;
 
 import local.obsprivacy.ObsSettingsScreen;
+import local.obsprivacy.MenuVisibility;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -20,7 +21,11 @@ abstract class PauseScreenMixin extends Screen {
     @Inject(method="init", at=@At("TAIL"))
     private void obsprivacy$options(CallbackInfo ci) {
         if (showPauseMenu) addRenderableWidget(Button.builder(Component.literal("OBS 设置"),
-            b -> Minecraft.getInstance().gui.setScreen(new ObsSettingsScreen(this)))
+            b -> {
+                var gui = Minecraft.getInstance().gui;
+                var settings = new ObsSettingsScreen(this);
+                MenuVisibility.openOwnFromPause(gui, this, settings);
+            })
             .bounds(5, height - 25, 76, 20).build());
     }
 }

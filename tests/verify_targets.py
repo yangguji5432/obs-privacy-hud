@@ -49,7 +49,11 @@ assert mesh.count('// InterfaceMethod java/util/List.add:(Ljava/lang/Object;)Z')
 for field,desc in [('draws','Ljava/util/List;'),('previousDraw','Lnet/minecraft/client/renderer/StagedVertexBuffer$Draw;'),('firstDrawIndexAfterBlur','I')]:
     assert re.search(re.escape(field)+r';\n\s+descriptor: '+re.escape(desc),gui),field
     checks+=1
-pause=dump('net.minecraft.client.gui.screens.PauseScreen')
+pause=dump('net.minecraft.client.gui.screens.PauseScreen',True)
+method(pause,'showsPauseMenu','()Z')
+assert pause.split('public boolean showsPauseMenu()',1)[1].split('public void added()',1)[0].count('Field showPauseMenu:Z')==1
+checks+=1
+method(dump('net.minecraft.client.gui.screens.Screen'),'extractRenderStateWithTooltipAndSubtitles','(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIF)V')
 method(pause,'init','()V')
 assert re.search(r'showPauseMenu;\n\s+descriptor: Z',pause)
 checks+=1
@@ -100,6 +104,17 @@ assert 'obsprivacy$copy(main);' in mixin and 'obsprivacy$clean.copyColorFrom(mai
 assert 'obsprivacy$spout.begin(canCapture,Privacy.outputRevision()' in mixin
 assert '!HudOrigin.eligible(origin,obsprivacy$showModHud,obsprivacy$inventory)' in mixin
 assert 'mode == CaptureMode.WORLD && !obsprivacy$privateMenu' in mixin and 'original.call();' in mixin
-checks+=6
-print(f'PASS: {checks} bytecode-contract checks against Minecraft 26.3 SHA-1 {expected}.')
+assert 'MenuVisibility.allowedAt(options,screen,extracted,HudOrigin.extractedMenuTicket())' in mixin
+assert 'HudOrigin.eligibleMenu(origin)' in mixin and 'obsprivacy$spout.close();' in mixin
+checks+=8
+modmenu=client.parent/'modmenu-21.0.3.jar'
+assert hashlib.sha1(modmenu.read_bytes()).hexdigest()=='fbab367242194b331a0b143e668a4bd6a0e30278'
+mods=subprocess.check_output([javap,'-classpath',str(modmenu),'-p','-s','-c','com.terraformersmc.modmenu.gui.ModsScreen'],text=True)
+method(mods,'safelyOpenConfigScreen','(Ljava/lang/String;)V')
+opens=mods.split('public void safelyOpenConfigScreen(',1)[1].split('private ',1)[0]
+factory='ModMenu.getConfigScreen:(Ljava/lang/String;Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;'
+install='Gui.setScreen:(Lnet/minecraft/client/gui/screens/Screen;)V'
+assert opens.count(factory)==1 and opens.count(install)==1 and opens.index(factory)<opens.index(install)
+checks+=2
+print(f'PASS: {checks} bytecode-contract checks against exact Mod Menu 21.0.3 and Minecraft 26.3 SHA-1 {expected}.')
 print('This does NOT launch Mixin, Minecraft rendering, Hypixel, or OBS.')

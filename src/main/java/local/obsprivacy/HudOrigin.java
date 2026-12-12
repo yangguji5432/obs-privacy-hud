@@ -4,18 +4,21 @@ import java.util.IdentityHashMap;
 
 /** Positive GUI provenance. Draw order, a texture and a mod's layer name are not authorization. */
 public final class HudOrigin {
-    public enum Origin { UNKNOWN, GAMEPLAY, VANILLA, SCREEN, BLOCKED }
+    public enum Origin { UNKNOWN, GAMEPLAY, VANILLA, SCREEN, MENU, BLOCKED }
 
     private HudOrigin() {}
     private static final IdentityHashMap<Object,Origin> tagged = new IdentityHashMap<>();
     private static final ThreadLocal<Origin> inside = ThreadLocal.withInitial(() -> Origin.UNKNOWN);
     private static volatile boolean tracking;
+    private static final ThreadLocal<Object> insideMenu = new ThreadLocal<>();
     private static volatile Object extractedScreen;
+    private static volatile long extractedMenuTicket;
     private static volatile boolean extractedOverlay;
 
     public static void begin(boolean active) {
         synchronized (tagged) { tagged.clear(); tracking = active; }
         extractedScreen=null;
+        extractedMenuTicket=-1;
         extractedOverlay=false;
     }
     public static void screen(Object screen) { extractedScreen=screen; }
@@ -34,6 +37,28 @@ public final class HudOrigin {
         if (parent==Origin.BLOCKED || parent==origin) { action.run(); return; }
         inside.set(origin);
         try { action.run(); } finally { inside.set(parent); }
+    }
+
+    public static void menu(Object screen, long ticket, Runnable draw) {
+        if (!tracking) { draw.run(); return; }
+        var prior = insideMenu.get();
+        if (prior != null) { untrusted(draw); return; }
+        insideMenu.set(screen);
+        extractedMenuTicket=ticket;
+        try { within(Origin.MENU, draw); } finally { insideMenu.remove(); }
+    }
+
+    public static long extractedMenuTicket() { return extractedMenuTicket; }
+
+    public static void isolateNestedScreen(Object screen, Runnable draw) {
+        Object menu = insideMenu.get();
+        if (menu != null && menu != screen) untrusted(draw);
+        else draw.run();
+    }
+
+    public static boolean eligibleMenu(Origin origin) {
+        // Do not import unknown ambient GUI or screen add-ons into an explicit menu permission.
+        return origin == Origin.MENU || origin == Origin.GAMEPLAY || origin == Origin.VANILLA;
     }
 
     public static void untrusted(Runnable action) { within(Origin.BLOCKED, action); }

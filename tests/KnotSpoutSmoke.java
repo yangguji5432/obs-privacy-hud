@@ -10,7 +10,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.impl.launch.knot.Knot;
 
 public final class KnotSpoutSmoke {
-    private static final String EXPECTED_MOD = "1.0.0";
+    private static final String EXPECTED_MOD = "1.0.1-ui.2";
     private static final String OLD_TOKEN = "0000000000000000000000000000000000000000\n";
     private static final InetAddress LOOPBACK = InetAddress.getLoopbackAddress();
     private static void check(boolean v, String label) {
@@ -43,6 +43,7 @@ public final class KnotSpoutSmoke {
                     case "true", "false" -> ",\"spout\":"+caseName;
                     case "absent", "invalid" -> "";
                     case "mod-off" -> ",\"showModHud\":false";
+                    case "menu-on" -> ",\"showMenus\":true";
                     default -> throw new IllegalArgumentException(caseName);
                 });
             if (caseName.equals("invalid")) raw = "{Malformed";
@@ -55,7 +56,7 @@ public final class KnotSpoutSmoke {
         var loader = knot.init(new String[] {"--gameDir",System.getProperty("user.dir"),"--version","26.3"});
         var fabric = FabricLoader.getInstance();
         check(fabric.getModContainer("obsprivacy").orElseThrow().getMetadata().getVersion().getFriendlyString().equals(EXPECTED_MOD),
-            "Smoke must run the actual final v1.0.0 JAR");
+            "Smoke must run the actual final UI preview JAR");
         var entry = fabric.getEntrypoints("client",ClientModInitializer.class).stream()
             .filter(mod -> mod.getClass().getName().equals("local.obsprivacy.Privacy"))
             .findFirst().orElseThrow();
@@ -72,6 +73,7 @@ public final class KnotSpoutSmoke {
         check(options.getField("showContainers").getBoolean(settings)==!(fresh||invalid),"Migrated containers");
         check(options.getField("showInventory").getBoolean(settings)==!(fresh||invalid),"Migrated inventory");
         check(options.getField("showModHud").getBoolean(settings)==!caseName.equals("mod-off"), "Mod HUD default/migration");
+        check(options.getField("showMenus").getBoolean(settings)==caseName.equals("menu-on"), "Menu opt-in default/migration");
         var ready=privacy.getDeclaredMethod("configurationReady");
         ready.setAccessible(true);
         check(ready.invoke(null).equals(!invalid),"Malformed config does not enable Spout with unknown settings");
@@ -111,10 +113,21 @@ public final class KnotSpoutSmoke {
             }
         }
 
+        if (caseName.equals("menu-on")) {
+            long before=(long)privacy.getMethod("outputRevision").invoke(null);
+            Object next=privacy.getMethod("editableSettings").invoke(null);
+            options.getField("showMenus").setBoolean(next,false);
+            check(privacy.getMethod("saveSettings",options).invoke(null,next).equals(true),"save menus off");
+            check((long)privacy.getMethod("outputRevision").invoke(null)==before+1,"menus off retires texture");
+            check(Files.readString(prefs).contains("\"showMenus\": false"),"menu disable persisted");
+        }
+
         for (String[] pair: new String[][] {
             {"net.minecraft.client.gui.Hud","obsprivacy$scoreboardText"},
             {"net.minecraft.client.gui.Hud","obsprivacy$scoreboardBackground"},
             {"net.minecraft.client.gui.Gui","obsprivacy$begin"},
+            {"net.minecraft.client.gui.Gui","obsprivacy$screenChange"},
+            {"net.minecraft.client.gui.screens.Screen","obsprivacy$isolateOtherScreen"},
             {"net.minecraft.client.renderer.state.gui.GuiRenderState","obsprivacy$item"},
             {"net.minecraft.client.gui.render.GuiRenderer","obsprivacy$capture"},
             {"net.minecraft.client.gui.screens.PauseScreen","obsprivacy$options"}
@@ -124,7 +137,7 @@ public final class KnotSpoutSmoke {
                 "Fabric must apply mixin: "+pair[0]+" / "+pair[1]);
         }
         if (a.length>1) verifyFabricCallbacks(loader);
-        System.out.println("PASS: "+caseName+" configuration, no legacy loopback listener or workers, and six real 26.3 Fabric transformations without rendering.");
+        System.out.println("PASS: "+caseName+" configuration, no legacy loopback listener or workers, and eight real 26.3 Fabric transformations without rendering.");
     }
 
     private static void verifyFabricCallbacks(ClassLoader cl) throws Exception {

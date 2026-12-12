@@ -13,7 +13,7 @@ from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 ROOT = Path(__file__).resolve().parents[1]
 NATIVE = "natives/windows-x64/obsprivacy-spout-x64.dll"
 NATIVE_SHA = "38a251b6978ef9456ab9723c53950227d8735fa188d2b648a717549e3c5bd19e"
-VERSION = "1.0.0"
+VERSION = "1.0.1-ui.2"
 FIXED_DATE = (2026, 12, 10, 0, 0, 0)
 
 def verify(path, expected):
