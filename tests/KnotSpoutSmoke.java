@@ -10,7 +10,7 @@ import net.fabricmc.loader.api.FabricLoader;
 import net.fabricmc.loader.impl.launch.knot.Knot;
 
 public final class KnotSpoutSmoke {
-    private static final String EXPECTED_MOD = "1.0.0";
+    private static final String EXPECTED_MOD = "1.0.1";
     private static final String OLD_TOKEN = "0000000000000000000000000000000000000000\n";
     private static final InetAddress LOOPBACK = InetAddress.getLoopbackAddress();
     private static void check(boolean v, String label) {
@@ -55,7 +55,7 @@ public final class KnotSpoutSmoke {
         var loader = knot.init(new String[] {"--gameDir",System.getProperty("user.dir"),"--version","26.3"});
         var fabric = FabricLoader.getInstance();
         check(fabric.getModContainer("obsprivacy").orElseThrow().getMetadata().getVersion().getFriendlyString().equals(EXPECTED_MOD),
-            "Smoke must run the actual final v1.0.0 JAR");
+            "Smoke must run the actual final v1.0.1 JAR");
         var entry = fabric.getEntrypoints("client",ClientModInitializer.class).stream()
             .filter(mod -> mod.getClass().getName().equals("local.obsprivacy.Privacy"))
             .findFirst().orElseThrow();
@@ -75,6 +75,20 @@ public final class KnotSpoutSmoke {
         var ready=privacy.getDeclaredMethod("configurationReady");
         ready.setAccessible(true);
         check(ready.invoke(null).equals(!invalid),"Malformed config does not enable Spout with unknown settings");
+        // Resolve the custom Button against the real client without booting a graphical window.
+        var control = Class.forName("local.obsprivacy.ObsSettingsScreen$Control",false,loader);
+        check(control.getSuperclass().getName().equals("net.minecraft.client.gui.components.Button"),
+            "Settings controls use vanilla buttons");
+        var output = loader.loadClass("local.obsprivacy.SpoutOutput");
+        if (!invalid && (boolean) output.getMethod("supportsPlatform").invoke(null)) {
+            var sender = output.getConstructor().newInstance();
+            var state = output.getDeclaredMethod("state");
+            state.setAccessible(true);
+            output.getMethod("begin",boolean.class,long.class,int.class).invoke(sender,true,1L,30);
+            check(state.invoke(null).toString().equals("STARTING"), "No live status before first send");
+            output.getMethod("close").invoke(sender);
+            check(state.invoke(null).toString().equals("IDLE"), "Closing clears the sender status");
+        }
         if (fresh) {
             try (var files=Files.list(config)) {
                 check(files.map(p -> p.getFileName().toString()).sorted().toList().equals(List.of("obsprivacy.json")),

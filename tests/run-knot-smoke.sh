@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 : "${JAVA_HOME:?Set JAVA_HOME to JDK 25 or newer}"
 runtime="$(realpath "${1:?Pass the Fabric JVM fixture directory with official Mojang and ASM jars}")"
 deps="$(realpath "${OBSPRIVACY_DEPS:-.deps}")"
-mod="$(realpath "${OBSPRIVACY_JAR:-mod/obsprivacy-1.0.0+mc26.3.jar}")"
+mod="$(realpath "${OBSPRIVACY_JAR:-mod/obsprivacy-1.0.1+mc26.3.jar}")"
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 "$JAVA_HOME/bin/javac" -proc:none --release 25 -cp "$deps/*:$runtime/*" -d "$work" tests/KnotSpoutSmoke.java

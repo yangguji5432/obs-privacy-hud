@@ -12,19 +12,31 @@ public final class SpoutOutput implements AutoCloseable {
     private boolean failed;
     private static final boolean SUPPORTED = SpoutNative.platformSupported(
         System.getProperty("os.name",""),System.getProperty("os.arch",""));
-    private static volatile String status = "进入世界后自动启动 Spout2";
+    enum State {
+        IDLE("Spout2 等待进入世界"),
+        STARTING("Spout2 等待首帧"),
+        LIVE("Spout2 正在输出"),
+        UNSUPPORTED("仅支持 Windows x64 / OpenGL"),
+        CONFIG_ERROR("配置无效，输出已停用"),
+        FAILED("输出失败，请检查显卡和 OpenGL");
 
-    public static String status() {
-        if (!SUPPORTED) return "Spout2 未启用：仅支持 Windows x64 的 OpenGL";
-        if (!Privacy.configurationReady()) return "Spout2 未启用：设置读取失败";
+        final String label;
+        State(String label) { this.label = label; }
+    }
+    private static volatile State status = State.IDLE;
+
+    static State state() {
+        if (!SUPPORTED) return State.UNSUPPORTED;
+        if (!Privacy.configurationReady()) return State.CONFIG_ERROR;
         return status;
     }
+    public static String status() { return state().label; }
     public static String name() { return SpoutNative.NAME; }
     public static boolean supportsPlatform() { return SUPPORTED; }
     public void begin(boolean safeWorld,long epoch,int fps) {
         if (pace.begin(SUPPORTED && safeWorld,epoch,fps)) close();
         revision=epoch;
-        if (SUPPORTED && !safeWorld && !failed) status="进入世界后自动启动 Spout2";
+        if (SUPPORTED && !failed && handle == 0) status = safeWorld ? State.STARTING : State.IDLE;
     }
     public boolean reserve() { return !failed && pace.reserve(System.nanoTime()); }
     public void send(RenderTarget filtered) {
@@ -42,22 +54,24 @@ public final class SpoutOutput implements AutoCloseable {
                 long nativeResult=SpoutNative.nOpen(w,h);
                 if(nativeResult<=0) throw new IllegalStateException("Spout GPU-only GL/DX11 initialization failed ("+nativeResult+")");
                 handle=nativeResult;width=w;height=h;
-                status="Spout2 正在输出";
                 Privacy.LOG.log(System.Logger.Level.INFO, "Spout2 GPU-only sender ready, "+w+"x"+h);
             }
             int result=SpoutNative.nSend(handle,texture.glId(),w,h);
             if(result==-2){close();return;} // Stale: next permitted frame starts a clean sender.
             if(result<0)throw new IllegalStateException("Spout GPU interop copy failed ("+result+")");
+            // A busy receiver returns zero. Opening a handle alone does not publish a frame.
+            if(result>0) status=State.LIVE;
         } catch(Exception|LinkageError ex) { fail(ex); }
     }
     public void fail(Throwable cause) {
         if(failed) return;
         failed=true;
         close();
-        status="Spout2 未启动：请核对 OpenGL 和显卡后重启游戏";
+        status=State.FAILED;
         Privacy.LOG.log(System.Logger.Level.WARNING,"Spout2 stopped; no unfiltered fallback was used.",cause);
     }
     @Override public void close() {
+        if (!failed) status=State.IDLE;
         long old=handle;handle=0;width=height=0;
         if(old!=0) {
             try { SpoutNative.nClose(old); }
