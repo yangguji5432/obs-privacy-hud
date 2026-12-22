@@ -1,0 +1,48 @@
+name: Verify Spout DLL (1.0.1-ui.2)
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-spout.yml', 'native/**']
+permissions:
+  contents: read
+jobs:
+  rebuild:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 8c98a43525681d47fe034ced20b772de2dcbf0b9
+          persist-credentials: false
+      - name: Verify SDK and compiler before extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 3 https://codeload.github.com/leadedge/Spout2/tar.gz/refs/tags/2.007.018 -o sdk.tar.gz
+          curl -fsSL --retry 3 https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64.tar.xz -o llvm.tar.xz
+          echo '8200dd90b20cc0b2acbb3879f907b62b83f596c99a4c6ba0c61c38c94cdafcc5  sdk.tar.gz' | sha256sum -c -
+          echo 'a6e2251b0e80035795726afe6b8f5be7c095826ff28434188ce18c4b82f0802b  llvm.tar.xz' | sha256sum -c -
+          mkdir sdk llvm
+          tar -xf sdk.tar.gz -C sdk --strip-components=1
+          tar -xf llvm.tar.xz -C llvm --strip-components=1
+      - name: Compile JNI bridge from source and compare both release binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          export JAVA_HOME="$JAVA_HOME_25_X64" SPOUT_SOURCE="$PWD/sdk" LLVM_MINGW="$PWD/llvm"
+          "$JAVA_HOME/bin/java" -version
+          bash native/build-windows-x64.sh
+          dll=natives/windows-x64/obsprivacy-spout-x64.dll
+          echo "38a251b6978ef9456ab9723c53950227d8735fa188d2b648a717549e3c5bd19e  build/native-payload/$dll" | sha256sum -c -
+          for mc in 26.2 26.3; do
+            jar="obsprivacy-1.0.1-ui.2+mc$mc.jar"
+            curl -fsSL --retry 3 "https://github.com/yangguji5432/obs-privacy-hud/releases/download/v1.0.1-ui.2/$jar" -o "$jar"
+            sha256sum "$jar"
+            unzip -Z1 "$jar" | grep -Ei '\.(dll|exe|dylib|so)$' > binaries.txt
+            test "$(cat binaries.txt)" = "$dll"
+            unzip -p "$jar" "$dll" > "$mc.dll"
+            sha256sum "$mc.dll"
+            cmp "build/native-payload/$dll" "$mc.dll"
+            echo "$jar: identical DLL"
+          done
