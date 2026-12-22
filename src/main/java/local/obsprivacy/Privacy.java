@@ -2,6 +2,9 @@ package local.obsprivacy;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.Strictness;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.loader.api.FabricLoader;
 
@@ -15,7 +18,7 @@ import java.util.concurrent.atomic.AtomicLong;
 
 public final class Privacy implements ClientModInitializer {
     public static final System.Logger LOG = System.getLogger("OBS Privacy HUD");
-    static final Gson JSON = new GsonBuilder().setPrettyPrinting().create();
+    static final Gson JSON = new GsonBuilder().setStrictness(Strictness.STRICT).setPrettyPrinting().create();
     public static volatile Settings settings = new Settings();
     private static volatile boolean configurationReady;
     private static final AtomicLong OUTPUT_REVISION = new AtomicLong();
@@ -51,6 +54,19 @@ public final class Privacy implements ClientModInitializer {
         }
     }
 
+    static Settings parseSettings(String raw) {
+        JsonObject values = JSON.fromJson(raw, JsonObject.class);
+        if (values == null) throw new JsonParseException("Empty configuration");
+        // Gson normally coerces arbitrary strings to false, which can reveal hidden HUD elements.
+        for (String key : new String[]{"chat", "scoreboard", "tab", "debugText", "allHud",
+                "showInventory", "showContainers", "showModHud"}) {
+            var value = values.get(key);
+            if (value != null && !(value.isJsonPrimitive() && value.getAsJsonPrimitive().isBoolean()))
+                throw new JsonParseException("Expected a boolean for " + key);
+        }
+        return JSON.fromJson(values, Settings.class);
+    }
+
     @Override public void onInitializeClient() {
         Path config = FabricLoader.getInstance().getConfigDir();
         try {
@@ -59,9 +75,7 @@ public final class Privacy implements ClientModInitializer {
             if (Files.exists(file)) {
                 // Only current settings are read. Ignore unknown legacy keys, and do
                 // not rewrite an existing config or touch any other files at startup.
-                Settings parsed = JSON.fromJson(Files.readString(file), Settings.class);
-                if (parsed == null) throw new IllegalArgumentException("Empty configuration");
-                settings = parsed;
+                settings = parseSettings(Files.readString(file));
             }
             settings.normalizeCaptureSettings();
             if (!Files.exists(file)) Files.writeString(file, JSON.toJson(settings));

@@ -8,7 +8,7 @@ import sys
 import tempfile
 from zipfile import ZipFile
 
-EXPECTED_VERSION = "1.0.0"
+EXPECTED_VERSION = "1.0.1"
 BRIDGE_PATH = "natives/windows-x64/obsprivacy-spout-x64.dll"
 BRIDGE_HASH = "38a251b6978ef9456ab9723c53950227d8735fa188d2b648a717549e3c5bd19e"
 EXPECTED_RESOURCES = {
