@@ -44,5 +44,12 @@ jobs:
             unzip -p "$jar" "$dll" > "$mc.dll"
             sha256sum "$mc.dll"
             cmp "build/native-payload/$dll" "$mc.dll"
-            echo "$jar: identical DLL"
+            case "$mc" in
+              26.2) id=Btb0qZvi ;;
+              26.3) id=AAD6jvzm ;;
+            esac
+            curl -fsSL --retry 3 "https://cdn.modrinth.com/data/6FqhLxR1/versions/$id/obsprivacy-1.0.1-ui.2%2Bmc$mc.jar" -o "$id.jar"
+            sha256sum "$id.jar"
+            cmp "$jar" "$id.jar"
+            echo "$jar: identical DLL and byte-identical Modrinth file $id"
           done
